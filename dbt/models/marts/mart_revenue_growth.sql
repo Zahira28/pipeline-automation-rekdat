@@ -1,17 +1,16 @@
 with m as (
-    select
-        date_trunc('month', date_key) as month,
-        sum(total_amount) as revenue
-    from {{ ref('fact_sales') }}
+    select d.ym, sum(f.total_amount) as revenue
+    from {{ ref('fact_sales') }} f
+    join {{ ref('dim_date') }} d on f.date_key = d.date_key
     group by 1
 )
 select
-    month,
+    ym,
     revenue,
-    lag(revenue) over (order by month) as prev_revenue,
+    lag(revenue) over (order by ym) as prev_revenue,
     round(
-        (revenue - lag(revenue) over (order by month))
-        / nullif(lag(revenue) over (order by month), 0) * 100, 2
+        (revenue - lag(revenue) over (order by ym)) * 100.0
+        / lag(revenue) over (order by ym), 2
     ) as growth_pct
 from m
-order by month
+order by ym
